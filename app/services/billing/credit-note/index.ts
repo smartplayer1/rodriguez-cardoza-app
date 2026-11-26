@@ -4,6 +4,7 @@ import {
   CreditNoteApplyResult,
   CreditNoteCreatePayload,
   CreditNoteListResponse,
+  CreditNotePreparation,
   CreditNoteRecord,
 } from '@/app/type/credit-note';
 import { ServerInvoicePayload } from '@/app/type/invoice';
@@ -143,6 +144,28 @@ export const applyCreditNote = async (
   if (!response.ok) {
     const errorData = await response.json().catch(() => null);
     throw new Error(errorData?.message || errorData?.detail || 'Failed to apply credit note');
+  }
+
+  return response.json();
+};
+
+// Líneas de una factura con lo que todavía se puede acreditar (para armar la nota).
+export const getCreditNotePreparationByDocument = async (
+  document: string,
+  context?: ServiceRequestContext,
+): Promise<CreditNotePreparation> => {
+  const response = await fetch(
+    resolveServiceUrl(`/api/billing/credit-note/preparation/invoice/document/${encodeURIComponent(document)}`, context),
+    { method: 'GET', headers: createJsonHeaders(context?.cookieHeader), cache: 'no-store' },
+  );
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null);
+    throw new Error(
+      response.status === 404
+        ? `No se encontró la factura ${document}.`
+        : errorData?.message || errorData?.detail || 'No se pudo consultar la factura',
+    );
   }
 
   return response.json();

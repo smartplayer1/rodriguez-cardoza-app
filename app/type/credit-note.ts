@@ -91,6 +91,38 @@ export interface CreditNoteApplyPayload {
   observation: string | null;
 }
 
+// GET /credit-note/preparation/invoice/document/{document}: líneas de una factura con lo que
+// todavía se puede acreditar (lo facturado menos lo ya acreditado en notas emitidas).
+export interface CreditNotePreparationLine {
+  invoiceLineId: number;
+  article: string;
+  invoicedQuantity: number;
+  alreadyIssuedQuantity: number;
+  availableQuantity: number;
+  salePrice: number;
+  price: number;
+  tax1: number;
+  tax2: number;
+  lineDiscount: number;
+  generalDiscount: number;
+  isExempt: string;
+  availableAmount: number;
+  canCredit: boolean;
+}
+
+export interface CreditNotePreparation {
+  invoiceId: number;
+  invoiceDocument: string;
+  clientCode: string;
+  clientName: string;
+  advisorCode: string;
+  chargeStatus: string;
+  invoiceNetTotal: number;
+  hasAvailableLines: boolean;
+  canCreateCreditNote: boolean;
+  lines: CreditNotePreparationLine[];
+}
+
 // Aplicación de una nota de crédito a una factura (GET /credit-note/{id}/applications).
 export interface CreditNoteApplication {
   id: number;

@@ -1,50 +1,24 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Ban, CheckCircle, ChevronDown, CreditCard, Eye, FileSpreadsheet, FileText, Filter, Link2, Plus, Search, Trash2, X } from 'lucide-react';
+import { Ban, CheckCircle, ChevronDown, CreditCard, Eye, FileSpreadsheet, FileText, Filter, Link2, Plus, Search, X } from 'lucide-react';
 import RelacionarFacturaModal from './relacionar-factura-modal';
+import CrearNotaCreditoModal from './crear-nota-credito-modal';
 import { toast } from 'sonner';
 import { MaterialButton } from '@/components/MaterialButton';
-import { MaterialInput } from '@/components/MaterialInput';
 import ImportarFactura from '@/app/(dashboard)/gestion-de-caja/facturacion/modals/ImportarFactura';
 import AplicarNotaCreditoModal from './aplicar-nota-credito-modal';
 import {
-  createCreditNote,
   getCreditNoteApplications,
   getCreditNotes,
   issueCreditNote,
   voidCreditNote,
   voidCreditNoteApplication,
 } from '@/app/services/billing/credit-note';
-import { getCashManagementRecords } from '@/app/services/cash-management';
-import { CreditNoteApplication, CreditNoteCreatePayload, CreditNoteRecord } from '@/app/type/credit-note';
-import { ListSkeleton, TableSkeleton } from '@/components/ui/loading-skeleton';
+import { CreditNoteApplication, CreditNoteRecord } from '@/app/type/credit-note';
+import { TableSkeleton } from '@/components/ui/loading-skeleton';
 import { useUserStore } from '@/app/store/useUserStore';
 import { PERMISSIONS } from '@/app/domain/auth/permissions';
-
-type DetailRowState = {
-  invoiceLineId: string;
-  quantity: string;
-};
-
-type CashManagementOption = {
-  id: string;
-  label: string;
-};
-
-const TEMP_RESPONSIBLE_EMPLOYEE_ID = '1';
-
-const emptyDetailRow = (): DetailRowState => ({
-  invoiceLineId: '',
-  quantity: '1',
-});
-
-const toIsoDate = (value: string) => {
-  if (!value) return null;
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return null;
-  return parsed.toISOString();
-};
 
 const getStatusLabel = (status: string) => {
   switch (status?.toLowerCase()) {
@@ -108,7 +82,6 @@ export default function NotasCreditoPage() {
   }, []);
   const [records, setRecords] = useState<CreditNoteRecord[]>([]);
   const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [issuingId, setIssuingId] = useState<number | null>(null);
 
   const [searchTerm, setSearchTerm] = useState('');
@@ -126,16 +99,6 @@ export default function NotasCreditoPage() {
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [viewingRecord, setViewingRecord] = useState<CreditNoteRecord | null>(null);
   const [applyingRecord, setApplyingRecord] = useState<CreditNoteRecord | null>(null);
-  const [cashManagementOptions, setCashManagementOptions] = useState<CashManagementOption[]>([]);
-  const [cashManagementLoading, setCashManagementLoading] = useState(false);
-  const [selectedCashManagementId, setSelectedCashManagementId] = useState('');
-
-  const [number, setNumber] = useState('');
-  const [invoiceId, setInvoiceId] = useState('');
-  const [invoiceDocument, setInvoiceDocument] = useState('');
-  const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
-  const [detailRows, setDetailRows] = useState<DetailRowState[]>([emptyDetailRow()]);
-
   const loadRecords = useCallback(async () => {
     try {
       setLoading(true);
@@ -181,113 +144,7 @@ export default function NotasCreditoPage() {
     );
   }, [records]);
 
-  const resetCreateForm = () => {
-    setNumber('');
-    setInvoiceId('');
-    setInvoiceDocument('');
-    setStartDate(new Date().toISOString().split('T')[0]);
-    setDetailRows([emptyDetailRow()]);
-    setSelectedCashManagementId('');
-  };
-
-  const loadOpenCashManagementRecords = useCallback(async () => {
-    try {
-      setCashManagementLoading(true);
-      const response = await getCashManagementRecords({
-        status: 'Abierta',
-        responsibleEmployeeId: TEMP_RESPONSIBLE_EMPLOYEE_ID,
-        page: 1,
-        perPage: 100,
-      });
-
-      const options = (response.records || []).map((record) => ({
-        id: String(record.id),
-        label: `${record.cashRegisterCode} - ${record.cashRegisterName}`,
-      }));
-
-      setCashManagementOptions(options);
-    } catch (error) {
-      console.error('Error loading open cash management records:', error);
-      setCashManagementOptions([]);
-    } finally {
-      setCashManagementLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!isCreateOpen) {
-      return;
-    }
-
-    loadOpenCashManagementRecords();
-  }, [isCreateOpen, loadOpenCashManagementRecords]);
-
-  const openCreate = () => {
-    resetCreateForm();
-    setIsCreateOpen(true);
-  };
-
-  const closeCreate = () => {
-    setIsCreateOpen(false);
-    resetCreateForm();
-  };
-
-  const addDetailRow = () => {
-    setDetailRows((prev) => [...prev, emptyDetailRow()]);
-  };
-
-  const updateDetailRow = (index: number, field: keyof DetailRowState, value: string) => {
-    setDetailRows((prev) => prev.map((row, rowIndex) => (rowIndex === index ? { ...row, [field]: value } : row)));
-  };
-
-  const removeDetailRow = (index: number) => {
-    setDetailRows((prev) => prev.filter((_, rowIndex) => rowIndex !== index));
-  };
-
-  const buildPayload = (): CreditNoteCreatePayload | null => {
-    if (!number.trim()) {
-      alert('El número de la nota es obligatorio');
-      return null;
-    }
-
-    const details = detailRows
-      .map((row) => ({
-        invoiceLineId: Number(row.invoiceLineId),
-        quantity: Number(row.quantity),
-      }))
-      .filter((row) => Number.isInteger(row.invoiceLineId) && row.invoiceLineId > 0 && Number.isInteger(row.quantity) && row.quantity > 0);
-
-    if (details.length === 0) {
-      alert('Agregue al menos un detalle válido');
-      return null;
-    }
-
-    return {
-      number: number.trim(),
-      invoiceId: invoiceId.trim() ? Number(invoiceId) : null,
-      invoiceDocument: invoiceDocument.trim() ? invoiceDocument.trim() : null,
-      cashManagementId: Number(selectedCashManagementId),
-      startDate: toIsoDate(startDate) || new Date().toISOString(),
-      details,
-    };
-  };
-
-  const handleCreate = async () => {
-    const payload = buildPayload();
-    if (!payload) return;
-
-    try {
-      setSaving(true);
-      await createCreditNote(payload);
-      closeCreate();
-      await loadRecords();
-    } catch (error) {
-      console.error('Error creating credit note:', error);
-      alert('No se pudo crear la nota de crédito');
-    } finally {
-      setSaving(false);
-    }
-  };
+  const openCreate = () => setIsCreateOpen(true);
 
   const handleIssue = async (record: CreditNoteRecord) => {
     if (!confirm(`¿Aprobar la nota de crédito ${record.header.number}?`)) return;
@@ -760,88 +617,14 @@ export default function NotasCreditoPage() {
         </div>
       )}
 
-      {isCreateOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-surface rounded-lg elevation-4 max-w-5xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6">
-              <div className="flex items-center justify-between mb-6">
-                <div>
-                  <h3 className="text-foreground">Nueva Nota de Crédito</h3>
-                  <p className="text-sm text-muted-foreground">Complete la información y agregue los detalles a reversar.</p>
-                </div>
-                <button onClick={closeCreate} className="text-muted-foreground hover:text-foreground transition-colors">
-                  <X size={24} />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                <div className="space-y-2 md:col-span-2">
-                  <label className="text-sm text-muted-foreground">Gestión de caja abierta</label>
-                  {cashManagementLoading ? (
-                    <ListSkeleton count={1} itemClassName="h-11 rounded-t" />
-                  ) : (
-                    <>
-                      <select
-                        value={selectedCashManagementId}
-                        onChange={(event) => setSelectedCashManagementId(event.target.value)}
-                        className="w-full px-3 py-3 bg-input-background border-b-2 border-border focus:border-primary rounded-t transition-colors outline-none"
-                      >
-                        <option value="">Seleccione una gestión de caja</option>
-                        {cashManagementOptions.map((option) => (
-                          <option key={option.id} value={option.id}>
-                            {option.label}
-                          </option>
-                        ))}
-                      </select>
-                      <p className="text-xs text-muted-foreground">
-                        {`${cashManagementOptions.length} gestión(es) disponible(s)`}
-                      </p>
-                    </>
-                  )}
-                </div>
-                <MaterialInput label="Número *" value={number} onChange={(e) => setNumber(e.target.value)} fullWidth />
-                <MaterialInput label="Fecha de inicio *" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} fullWidth />
-                <MaterialInput label="Invoice Id" type="number" value={invoiceId} onChange={(e) => setInvoiceId(e.target.value)} fullWidth />
-                <MaterialInput label="Invoice Document" value={invoiceDocument} onChange={(e) => setInvoiceDocument(e.target.value)} fullWidth />
-              </div>
-
-              <div className="bg-surface rounded elevation-2 p-6 mb-6">
-                <div className="flex items-center justify-between mb-4">
-                  <h4 className="text-foreground">Detalles</h4>
-                  <MaterialButton variant="outlined" color="primary" onClick={addDetailRow}>
-                    Agregar detalle
-                  </MaterialButton>
-                </div>
-                <div className="space-y-4">
-                  {detailRows.map((row, index) => (
-                    <div key={index} className="grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-4 items-end">
-                      <MaterialInput label="Invoice Line Id" type="number" value={row.invoiceLineId} onChange={(e) => updateDetailRow(index, 'invoiceLineId', e.target.value)} fullWidth />
-                      <MaterialInput label="Cantidad" type="number" value={row.quantity} onChange={(e) => updateDetailRow(index, 'quantity', e.target.value)} fullWidth />
-                      <button
-                        type="button"
-                        onClick={() => removeDetailRow(index)}
-                        disabled={detailRows.length === 1}
-                        className="h-12 px-3 rounded border border-border text-red-600 hover:bg-red-50 disabled:opacity-50"
-                      >
-                        <Trash2 size={18} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-3">
-                <MaterialButton variant="outlined" color="secondary" onClick={closeCreate} disabled={saving}>
-                  Cancelar
-                </MaterialButton>
-                <MaterialButton variant="contained" color="primary" onClick={handleCreate} disabled={saving}>
-                  {saving ? 'Guardando...' : 'Guardar Nota'}
-                </MaterialButton>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <CrearNotaCreditoModal
+        open={isCreateOpen}
+        onClose={() => setIsCreateOpen(false)}
+        onCreated={() => {
+          setIsCreateOpen(false);
+          void loadRecords();
+        }}
+      />
 
       <ImportarFactura
         open={isImportOpen}
