@@ -3,6 +3,7 @@ import { BriefcaseBusiness, Building2, ChevronDown, Filter, Hash, Phone, Search,
 
 import { getEmployees } from '@/app/services/employee';
 import ImportarEmpleadosModal from './importar-empleados-modal';
+import AsignarCajasButton from './asignar-cajas-button';
 import { BranchResponse, RecordsBranch } from '@/app/type/branch';
 import { EmployeeListResponse, EmployeeRecord } from '@/app/type/employee';
 import { getBranches } from '@/app/services/company/branch';
@@ -301,6 +302,7 @@ export default async function EmpleadosPage({
                   <th className="px-4 py-3 text-left font-medium text-muted-foreground">Cédula</th>
                   <th className="px-4 py-3 text-left font-medium text-muted-foreground">Rol</th>
                   <th className="px-4 py-3 text-left font-medium text-muted-foreground">Sucursal</th>
+                  <th className="px-4 py-3 text-right font-medium text-muted-foreground">Acciones</th>
                 </tr>
               </thead>
 
@@ -329,11 +331,19 @@ export default async function EmpleadosPage({
                           {employee.branch?.name || 'Sin sucursal'}
                         </span>
                       </td>
+                      <td className="px-4 py-4 text-right">
+                        <AsignarCajasButton
+                          employeeId={employee.id}
+                          employeeName={buildEmployeeFullName(employee)}
+                          branchId={employee.branch?.id ?? null}
+                          branchName={employee.branch?.name ?? ''}
+                        />
+                      </td>
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
+                    <td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
                       No hay empleados para mostrar.
                     </td>
                   </tr>

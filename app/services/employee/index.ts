@@ -1,4 +1,5 @@
 import { EmployeeFilters, EmployeeListResponse } from '@/app/type/employee';
+import type { CashRegisterRecord } from '@/app/type/cash-management';
 import { createJsonHeaders, resolveServiceUrl } from '@/app/services/http';
 
 const buildQueryString = (filters?: Omit<EmployeeFilters, 'baseUrl'>) => {
@@ -56,5 +57,35 @@ export const getEmployees = async (
     throw new Error(errorMessage);
   }
 
+  return response.json();
+};
+// Cajas que el empleado puede operar (un usuario que no es Admin solo opera las de su empleado).
+export const getEmployeeCashRegisters = async (employeeId: number): Promise<CashRegisterRecord[]> => {
+  const response = await fetch(resolveServiceUrl(`/api/employee/${employeeId}/cash-registers`), {
+    method: 'GET',
+    headers: createJsonHeaders(),
+    cache: 'no-store',
+  });
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { message?: string; detail?: string } | null;
+    throw new Error(body?.message || body?.detail || 'No se pudieron cargar las cajas del empleado');
+  }
+  return response.json();
+};
+
+// Reemplaza las cajas asignadas (todas de la sucursal del empleado).
+export const updateEmployeeCashRegisters = async (
+  employeeId: number,
+  cashRegisterIds: number[],
+): Promise<CashRegisterRecord[]> => {
+  const response = await fetch(resolveServiceUrl(`/api/employee/${employeeId}/cash-registers`), {
+    method: 'PUT',
+    headers: createJsonHeaders(),
+    body: JSON.stringify({ cashRegisterIds }),
+  });
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { message?: string; detail?: string } | null;
+    throw new Error(body?.message || body?.detail || 'No se pudieron asignar las cajas');
+  }
   return response.json();
 };
