@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Ban, CheckCircle, ChevronDown, CreditCard, Eye, FileSpreadsheet, FileText, Filter, Plus, Search, Trash2, X } from 'lucide-react';
+import { Ban, CheckCircle, ChevronDown, CreditCard, Eye, FileSpreadsheet, FileText, Filter, Link2, Plus, Search, Trash2, X } from 'lucide-react';
+import RelacionarFacturaModal from './relacionar-factura-modal';
 import { toast } from 'sonner';
 import { MaterialButton } from '@/components/MaterialButton';
 import { MaterialInput } from '@/components/MaterialInput';
@@ -86,6 +87,10 @@ const isDraftStatus = (status: string) => {
   const normalized = status?.toLowerCase();
   return normalized === 'borrador' || normalized === 'draft';
 };
+
+// Las notas importadas llegan en borrador y sin factura: hay que relacionarlas antes de emitirlas.
+const needsInvoiceLink = (record: CreditNoteRecord) =>
+  isDraftStatus(record.header.status) && !record.header.invoiceId;
 
 const isVoidedStatus = (status: string) => {
   const normalized = status?.toLowerCase();
@@ -301,6 +306,7 @@ export default function NotasCreditoPage() {
   };
 
   const [voidingId, setVoidingId] = useState<number | null>(null);
+  const [linkingRecord, setLinkingRecord] = useState<CreditNoteRecord | null>(null);
   const [applications, setApplications] = useState<CreditNoteApplication[]>([]);
   const [applicationsLoading, setApplicationsLoading] = useState(false);
   const [applicationsError, setApplicationsError] = useState<string | null>(null);
@@ -509,7 +515,16 @@ export default function NotasCreditoPage() {
                           >
                             <Eye size={18} />
                           </button>
-                          {mounted && can(PERMISSIONS.CREDIT_NOTE_ISSUE) && isDraftStatus(record.header.status) && (
+                          {mounted && can(PERMISSIONS.CREDIT_NOTE_EDIT) && needsInvoiceLink(record) && (
+                            <button
+                              onClick={() => setLinkingRecord(record)}
+                              className="p-2 rounded-lg hover:bg-amber-100 text-amber-600"
+                              title="Relacionar con su factura (necesario para aprobarla)"
+                            >
+                              <Link2 size={18} />
+                            </button>
+                          )}
+                          {mounted && can(PERMISSIONS.CREDIT_NOTE_ISSUE) && isDraftStatus(record.header.status) && !needsInvoiceLink(record) && (
                             <button
                               onClick={() => handleIssue(record)}
                               disabled={issuingId === record.header.id}
@@ -584,7 +599,11 @@ export default function NotasCreditoPage() {
               <div className="flex items-center justify-between mb-6">
                 <div>
                   <h3 className="text-foreground">Nota de Crédito {viewingRecord.header.number}</h3>
-                  <p className="text-sm text-muted-foreground">{viewingRecord.header.invoiceDocument || 'Sin documento'}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {viewingRecord.header.invoiceDocument
+                      ? `Factura ${viewingRecord.header.invoiceDocument}`
+                      : 'Sin factura relacionada: relaciónela para poder aprobarla'}
+                  </p>
                 </div>
                 <button onClick={() => setViewingRecord(null)} className="text-muted-foreground hover:text-foreground transition-colors">
                   <X size={24} />
@@ -701,7 +720,17 @@ export default function NotasCreditoPage() {
                     Anular nota
                   </MaterialButton>
                 )}
-                {mounted && can(PERMISSIONS.CREDIT_NOTE_ISSUE) && isDraftStatus(viewingRecord.header.status) && (
+                {mounted && can(PERMISSIONS.CREDIT_NOTE_EDIT) && needsInvoiceLink(viewingRecord) && (
+                  <MaterialButton
+                    variant="contained"
+                    color="primary"
+                    startIcon={<Link2 size={18} />}
+                    onClick={() => setLinkingRecord(viewingRecord)}
+                  >
+                    Relacionar factura
+                  </MaterialButton>
+                )}
+                {mounted && can(PERMISSIONS.CREDIT_NOTE_ISSUE) && isDraftStatus(viewingRecord.header.status) && !needsInvoiceLink(viewingRecord) && (
                   <MaterialButton
                     variant="contained"
                     color="primary"
@@ -826,6 +855,16 @@ export default function NotasCreditoPage() {
         creditNote={applyingRecord}
         onClose={() => setApplyingRecord(null)}
         onApplied={loadRecords}
+      />
+
+      <RelacionarFacturaModal
+        creditNote={linkingRecord}
+        onClose={() => setLinkingRecord(null)}
+        onLinked={(updated) => {
+          setLinkingRecord(null);
+          if (viewingRecord?.header.id === updated.header.id) setViewingRecord(updated);
+          void loadRecords();
+        }}
       />
     </div>
   );

@@ -148,6 +148,28 @@ export const applyCreditNote = async (
   return response.json();
 };
 
+// Relaciona una nota en borrador con su factura (mismo cliente; cada artículo de la nota debe
+// estar en la factura con cantidad disponible). cashManagementId asigna la gestión, necesaria
+// para emitirla. Lanza el mensaje del backend si no se puede.
+export const linkCreditNoteInvoice = async (
+  creditNoteId: number,
+  payload: { invoiceId: number; cashManagementId: number | null },
+  context?: ServiceRequestContext,
+): Promise<CreditNoteRecord> => {
+  const response = await fetch(resolveServiceUrl(`/api/billing/credit-note/${creditNoteId}/link-invoice`, context), {
+    method: 'POST',
+    headers: createJsonHeaders(context?.cookieHeader),
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null);
+    throw new Error(errorData?.message || errorData?.detail || 'No se pudo relacionar la nota con la factura');
+  }
+
+  return response.json();
+};
+
 export const getCreditNoteApplications = async (
   creditNoteId: number,
   context?: ServiceRequestContext,
