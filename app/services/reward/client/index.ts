@@ -111,3 +111,42 @@ export const reopenClientRewardLedger = async (
 
   return response.json();
 };
+
+// Meses cerrados del libro de premios del cliente (YYYY-MM).
+export const getClientClosedRewardPeriods = async (clientCode: string): Promise<string[]> => {
+  const response = await fetch(
+    resolveServiceUrl(`/api/reward/client/${encodeURIComponent(clientCode)}/reward-ledger/closed-periods`),
+    { method: 'GET', headers: createJsonHeaders(), cache: 'no-store' },
+  );
+  if (!response.ok) {
+    throw new Error(await extractErrorMessage(response, 'No se pudieron cargar los meses cerrados'));
+  }
+  const periods = (await response.json()) as string[];
+  // El backend guarda el primer día del mes en UTC: se toma "YYYY-MM" sin convertir zona horaria.
+  return periods.map((period) => period.slice(0, 7)).sort().reverse();
+};
+
+// month = "YYYY-MM". Se envía a mitad de mes para que ninguna zona horaria lo corra de mes.
+const periodBody = (month: string) => JSON.stringify({ period: `${month}-15T12:00:00Z` });
+
+// Cierra un mes: lo recalcula con las reglas actuales y lo congela.
+export const closeClientRewardPeriod = async (clientCode: string, month: string): Promise<void> => {
+  const response = await fetch(
+    resolveServiceUrl(`/api/reward/client/${encodeURIComponent(clientCode)}/reward-ledger/close-period`),
+    { method: 'POST', headers: createJsonHeaders(), body: periodBody(month) },
+  );
+  if (!response.ok) {
+    throw new Error(await extractErrorMessage(response, 'No se pudo cerrar el mes'));
+  }
+};
+
+// Reabre un mes: un recálculo futuro vuelve a tocarlo.
+export const reopenClientRewardPeriod = async (clientCode: string, month: string): Promise<void> => {
+  const response = await fetch(
+    resolveServiceUrl(`/api/reward/client/${encodeURIComponent(clientCode)}/reward-ledger/reopen-period`),
+    { method: 'POST', headers: createJsonHeaders(), body: periodBody(month) },
+  );
+  if (!response.ok) {
+    throw new Error(await extractErrorMessage(response, 'No se pudo reabrir el mes'));
+  }
+};

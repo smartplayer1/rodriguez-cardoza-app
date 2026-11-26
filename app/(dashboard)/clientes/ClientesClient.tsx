@@ -43,6 +43,7 @@ import {
 } from '@/app/services/reward/client';
 import { deleteEarnedReward } from '@/app/services/reward/earned-reward';
 import EditarPremioModal from './editar-premio-modal';
+import PeriodosCerradosPanel from './periodos-cerrados-panel';
 import EditarClienteModal from './editar-cliente-modal';
 import HistoricoClienteModal from './historico/HistoricoClienteModal';
 import { ListSkeleton, TableSkeleton } from '@/components/ui/loading-skeleton';
@@ -449,6 +450,10 @@ export default function ClientesClient({ initialClientes, branches }: Props) {
                   {ledgerError}
                 </div>
               )}
+
+              <div className="mb-6">
+                <PeriodosCerradosPanel clientCode={selectedClient.code} ledgerClosed={isRewardLedgerClosed} />
+              </div>
 
               <div className="bg-surface rounded elevation-2 mb-6">
                 <div className="flex border-b border-border">
