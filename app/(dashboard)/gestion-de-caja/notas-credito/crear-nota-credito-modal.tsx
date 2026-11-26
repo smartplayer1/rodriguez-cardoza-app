@@ -42,7 +42,7 @@ export default function CrearNotaCreditoModal({ open, onClose, onCreated }: Prop
     if (!open) return;
     let cancelled = false;
     // Todas las gestiones abiertas a las que el usuario tiene acceso (el backend filtra por sucursal).
-    getCashManagementRecords({ status: "Abierta", page: 1, perPage: 100 })
+    getCashManagementRecords({ status: "OPEN", page: 1, perPage: 100 })
       .then((response) => {
         if (cancelled) return;
         const records = response.records ?? [];

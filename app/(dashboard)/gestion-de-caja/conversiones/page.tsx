@@ -117,9 +117,17 @@ export default async function ConversionesCaja({
     };
   }
 
-  const totalSource = response.records.reduce((sum, record) => sum + record.sourceTotal, 0);
-  const totalTarget = response.records.reduce((sum, record) => sum + record.targetTotal, 0);
-  const totalDifference = response.records.reduce((sum, record) => sum + record.exchangeDifference, 0);
+  // Totales por moneda de destino y solo de conversiones activas: sumar córdobas con dólares (o
+  // contar las anuladas) no tiene sentido. NIO_TO_USD entrega dólares; USD_TO_NIO, córdobas.
+  const activeRecords = response.records.filter((record) => record.status.toLowerCase().includes('activ'));
+  const toUsd = activeRecords.filter((record) => record.direction === 'NIO_TO_USD');
+  const toNio = activeRecords.filter((record) => record.direction === 'USD_TO_NIO');
+  const sum = (items: typeof activeRecords, pick: (record: (typeof activeRecords)[number]) => number) =>
+    items.reduce((total, record) => total + pick(record), 0);
+  const deliveredUsd = sum(toUsd, (record) => record.targetTotal);
+  const deliveredNio = sum(toNio, (record) => record.targetTotal);
+  const differenceUsd = sum(toUsd, (record) => record.exchangeDifference);
+  const differenceNio = sum(toNio, (record) => record.exchangeDifference);
 
   return (
     <div className="flex-1 overflow-auto">
@@ -135,11 +143,12 @@ export default async function ConversionesCaja({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
               <StatCard label="Registros" value={response.paging.totalRecords} icon={<Wallet className="size-4" />} />
-              <StatCard label="Origen total" value={formatAmount(totalSource)} icon={<ArrowRightLeft className="size-4" />} />
-              <StatCard label="Destino total" value={formatAmount(totalTarget)} icon={<CircleDollarSign className="size-4" />} />
-              <StatCard label="Diferencia" value={formatAmount4(totalDifference)} icon={<Scale className="size-4" />} />
+              <StatCard label="Entregado USD" value={formatAmount(deliveredUsd)} icon={<CircleDollarSign className="size-4" />} />
+              <StatCard label="Entregado C$" value={formatAmount(deliveredNio)} icon={<ArrowRightLeft className="size-4" />} />
+              <StatCard label="Diferencia USD" value={formatAmount4(differenceUsd)} icon={<Scale className="size-4" />} />
+              <StatCard label="Diferencia C$" value={formatAmount4(differenceNio)} icon={<Scale className="size-4" />} />
             </div>
           </div>
         </header>

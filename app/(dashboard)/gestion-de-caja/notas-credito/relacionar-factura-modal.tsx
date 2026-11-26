@@ -77,7 +77,7 @@ export default function RelacionarFacturaModal({ creditNote, onClose, onLinked }
   useEffect(() => {
     if (!creditNote) return;
     let cancelled = false;
-    getCashManagementRecords({ status: "Abierta", page: 1, perPage: 100 })
+    getCashManagementRecords({ status: "OPEN", page: 1, perPage: 100 })
       .then((response) => {
         if (cancelled) return;
         const records = response.records ?? [];

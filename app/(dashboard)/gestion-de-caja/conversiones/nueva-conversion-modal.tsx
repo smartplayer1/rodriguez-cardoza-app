@@ -73,7 +73,7 @@ export default function NuevaConversionModal() {
     if (!isOpen) return;
     let cancelled = false;
     setLoadingManagements(true);
-    getCashManagementRecords({ status: 'Abierta', page: 1, perPage: 100 })
+    getCashManagementRecords({ status: 'OPEN', page: 1, perPage: 100 })
       .then((response) => {
         if (cancelled) return;
         const records = response.records ?? [];

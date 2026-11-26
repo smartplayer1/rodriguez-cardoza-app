@@ -229,32 +229,6 @@ export const voidBankTransferApplication = async (
   return response.json();
 };
 
-export const linkBankTransferToInvoice = async (
-  transferId: number,
-  invoiceId: number,
-  context?: ServiceRequestContext,
-): Promise<void> => {
-  const response = await fetch(
-    resolveServiceUrl(`/api/billing/bank-transfer/${transferId}/link-invoice`, context),
-    {
-      method: 'POST',
-      headers: createJsonHeaders(context?.cookieHeader),
-      body: JSON.stringify({ invoiceId }),
-    },
-  );
-
-  if (!response.ok) {
-    const errorBody = await response.json().catch(() => null);
-    const message =
-      (errorBody as { message?: string; detail?: string } | null)?.message ||
-      (errorBody as { message?: string; detail?: string } | null)?.detail ||
-      'Failed to link bank transfer to invoice';
-    throw new Error(message);
-  }
-};
-
-// Conciliación bancaria: el frontend lee el Excel del banco y manda el
-// array de filas ya procesadas; el backend no parsea el archivo.
 export const importBankTransfers = async (
   payload: ImportBankTransferPayload,
   context?: ServiceRequestContext,
