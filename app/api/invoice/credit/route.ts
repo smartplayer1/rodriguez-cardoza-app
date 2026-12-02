@@ -37,6 +37,10 @@ export async function GET(request: Request) {
     if (promoterCode?.trim()) params.set('promoterCode', promoterCode.trim());
     if (branchCode?.trim()) params.set('branchCode', branchCode.trim());
     if (issuedAt?.trim()) params.set('issuedAt', issuedAt.trim());
+    for (const key of ['dateFrom', 'dateTo']) {
+      const value = requestUrl.searchParams.get(key);
+      if (value?.trim()) params.set(key, value.trim());
+    }
     if (page?.trim()) params.set('Page', page.trim());
     if (perPage?.trim()) params.set('PerPage', perPage.trim());
 

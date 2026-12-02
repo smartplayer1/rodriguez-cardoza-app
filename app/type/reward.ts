@@ -73,7 +73,28 @@ export type EarnedRewardListFilters = {
   dateTo?: string;
   page?: number;
   perPage?: number;
+  deliveryState?: EarnedRewardDeliveryState;
 };
+
+// pending: sin entregar; delivered: entregado; expired: sin entregar y con la ventana de retiro
+// vencida; available: sin entregar y dentro de la ventana de retiro.
+export type EarnedRewardDeliveryState = 'pending' | 'delivered' | 'expired' | 'available';
+
+export interface DeliverEarnedRewardPayload {
+  deliveredAt?: string;
+  note?: string;
+}
+
+export interface EarnedRewardDeliveryResult {
+  id: number;
+  clientCode: string;
+  status: string;
+  deliveredAt: string | null;
+  deliveredBy: string | null;
+  deliveryNote: string | null;
+  withdrawalStartDate: string;
+  withdrawalDeadline: string;
+}
 
 export interface EarnedRewardListResponse {
   records: EarnedRewardRecord[];

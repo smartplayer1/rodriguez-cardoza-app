@@ -179,6 +179,9 @@ export interface InvoiceGetFilters {
   promoterCode?: string;
   branchCode?: string;
   issuedAt?: string;
+  // Rango de fecha de emisión (yyyy-MM-dd), ambos inclusive.
+  dateFrom?: string;
+  dateTo?: string;
   page?: number;
   perPage?: number;
 }

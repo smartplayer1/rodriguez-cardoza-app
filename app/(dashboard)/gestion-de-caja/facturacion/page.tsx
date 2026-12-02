@@ -6,6 +6,7 @@ import { getInvoices } from "@/app/services/invoice";
 import { getclients } from "@/app/services/clients";
 import { getBranches } from "@/app/services/company/branch";
 import { InvoiceListResponse } from "@/app/type/invoice";
+import { businessToday } from "@/app/lib/business-date";
 import type { ClienteResponse } from "@/app/type/client";
 import type { BranchResponse } from "@/app/type/branch";
 
@@ -20,6 +21,8 @@ type SearchParams = {
   clientCode?: string | string[];
   branchCode?: string | string[];
   issuedAt?: string | string[];
+  dateFrom?: string | string[];
+  dateTo?: string | string[];
   Page?: string | string[];
   PerPage?: string | string[];
 };
@@ -55,6 +58,11 @@ export default async function FacturacionPage({
   const clientCode = toStringValue(resolvedSearchParams.clientCode);
   const branchCode = toStringValue(resolvedSearchParams.branchCode);
   const issuedAt = toStringValue(resolvedSearchParams.issuedAt);
+  // Sin rango en la URL se muestran las facturas del día. Un parámetro vacío (?dateFrom=)
+  // significa "sin límite".
+  const today = businessToday();
+  const dateFrom = resolvedSearchParams.dateFrom === undefined ? today : toStringValue(resolvedSearchParams.dateFrom);
+  const dateTo = resolvedSearchParams.dateTo === undefined ? today : toStringValue(resolvedSearchParams.dateTo);
 
   const requestHeaders = await headers();
   const cookieHeader = requestHeaders.get("cookie") ?? undefined;
@@ -99,6 +107,8 @@ export default async function FacturacionPage({
       clientCode: clientCode || undefined,
       branchCode: branchCode || undefined,
       issuedAt: issuedAt || undefined,
+      dateFrom: dateFrom || undefined,
+      dateTo: dateTo || undefined,
       page,
       perPage,
       baseUrl,
@@ -130,6 +140,8 @@ export default async function FacturacionPage({
         clientCode,
         branchCode,
         issuedAt,
+        dateFrom,
+        dateTo,
         page,
         perPage,
       }}

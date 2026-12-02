@@ -137,6 +137,13 @@ export interface ClientEarnedReward {
   articleCode: string | null;
   quantity: number;
   article?: EarnedRewardArticle | null;
+  // Entrega física (status = 'Delivered'). Sólo viene en el listado global de premios.
+  deliveredAt?: string | null;
+  deliveredBy?: string | null;
+  deliveryNote?: string | null;
+  withdrawalStartDate?: string | null;
+  withdrawalDeadline?: string | null;
+  isWithdrawalExpired?: boolean;
 }
 
 export interface RewardLedgerStatus {

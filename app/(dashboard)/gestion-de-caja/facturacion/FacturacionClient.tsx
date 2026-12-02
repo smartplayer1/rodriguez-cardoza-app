@@ -20,6 +20,7 @@ import ImportarFactura from "./modals/ImportarFactura";
 import EditarFactura from "./modals/EditarFactura";
 import RelacionarTransferenciaModal from "./modals/RelacionarTransferencia";
 import { getInvoices, updateInvoice, voidInvoice } from "@/app/services/invoice";
+import { businessToday } from "@/app/lib/business-date";
 import { TableSkeleton } from "@/components/ui/loading-skeleton";
 import {
   InvoicePaging,
@@ -74,6 +75,8 @@ type InitialFilters = {
   clientCode: string;
   branchCode: string;
   issuedAt: string;
+  dateFrom: string;
+  dateTo: string;
   page: number;
   perPage: number;
 };
@@ -217,6 +220,9 @@ export default function FacturacionClient({
     initialFilters.branchCode,
   );
   const [issuedAtFilter, setIssuedAtFilter] = useState(initialFilters.issuedAt);
+  // Rango de fecha de emisión; por defecto el día de hoy (lo fija la página en el servidor).
+  const [dateFromFilter, setDateFromFilter] = useState(initialFilters.dateFrom);
+  const [dateToFilter, setDateToFilter] = useState(initialFilters.dateTo);
   const [currentPage, setCurrentPage] = useState(initialFilters.page);
   const [rowsPerPage, setRowsPerPage] = useState(initialFilters.perPage);
 
@@ -238,6 +244,8 @@ export default function FacturacionClient({
         clientCode: clientCodeFilter.trim() || undefined,
         branchCode: branchCodeFilter.trim() || undefined,
         issuedAt: issuedAtFilter.trim() || undefined,
+        dateFrom: dateFromFilter || undefined,
+        dateTo: dateToFilter || undefined,
         page: currentPage,
         perPage: rowsPerPage,
       });
@@ -275,6 +283,8 @@ export default function FacturacionClient({
     branchCodeFilter,
     clientCodeFilter,
     currentPage,
+    dateFromFilter,
+    dateToFilter,
     documentFilter,
     filterTipoPago,
     issuedAtFilter,
@@ -376,15 +386,20 @@ export default function FacturacionClient({
     }
   };
 
+  const today = businessToday();
+  const isTodayRange = dateFromFilter === today && dateToFilter === today;
   const hasAnyFilter =
-    !!documentFilter || !!clientCodeFilter || !!branchCodeFilter || !!issuedAtFilter || filterTipoPago !== "todos";
+    !!documentFilter || !!clientCodeFilter || !!branchCodeFilter || !!issuedAtFilter || filterTipoPago !== "todos" || !isTodayRange;
 
+  // "Limpiar" vuelve al estado por defecto: facturas del día.
   const clearFilters = () => {
     setDocumentFilter("");
     setFilterTipoPago("todos");
     setClientCodeFilter("");
     setBranchCodeFilter("");
     setIssuedAtFilter("");
+    setDateFromFilter(today);
+    setDateToFilter(today);
     setCurrentPage(1);
   };
 
@@ -445,6 +460,35 @@ export default function FacturacionClient({
               />
             </div>
 
+            <div className="grid grid-cols-2 gap-2 lg:w-80">
+              <label className="space-y-1">
+                <span className="text-xs font-medium text-muted-foreground">Desde</span>
+                <input
+                  type="date"
+                  value={dateFromFilter}
+                  max={dateToFilter || undefined}
+                  onChange={(e) => {
+                    setDateFromFilter(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className={inputClassName}
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-xs font-medium text-muted-foreground">Hasta</span>
+                <input
+                  type="date"
+                  value={dateToFilter}
+                  min={dateFromFilter || undefined}
+                  onChange={(e) => {
+                    setDateToFilter(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className={inputClassName}
+                />
+              </label>
+            </div>
+
             <label className="w-full space-y-1 lg:w-36">
               <span className="text-xs font-medium text-muted-foreground">Por página</span>
               <select
@@ -478,7 +522,7 @@ export default function FacturacionClient({
               Más filtros
               <ChevronDown size={14} className="ml-1 transition-transform duration-200 group-open:rotate-180" />
             </summary>
-            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="space-y-1">
                 <span className="text-xs font-medium text-muted-foreground">Tipo de pago</span>
                 <select
@@ -514,18 +558,6 @@ export default function FacturacionClient({
                 </select>
               </label>
 
-              <label className="space-y-1">
-                <span className="text-xs font-medium text-muted-foreground">Fecha</span>
-                <input
-                  type="date"
-                  value={issuedAtFilter}
-                  onChange={(e) => {
-                    setIssuedAtFilter(e.target.value);
-                    setCurrentPage(1);
-                  }}
-                  className={inputClassName}
-                />
-              </label>
             </div>
           </details>
         </div>

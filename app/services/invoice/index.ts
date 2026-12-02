@@ -25,6 +25,8 @@ const buildQueryString = (filters?: InvoiceGetFiltersWithContext) => {
   if (filters.promoterCode?.trim()) params.set("promoterCode", filters.promoterCode.trim());
   if (filters.branchCode?.trim()) params.set("branchCode", filters.branchCode.trim());
   if (filters.issuedAt?.trim()) params.set("issuedAt", filters.issuedAt.trim());
+  if (filters.dateFrom?.trim()) params.set("dateFrom", filters.dateFrom.trim());
+  if (filters.dateTo?.trim()) params.set("dateTo", filters.dateTo.trim());
   if (typeof filters.page === 'number' && filters.page > 0) params.set('Page', String(filters.page));
   if (typeof filters.perPage === 'number' && filters.perPage > 0) params.set('PerPage', String(filters.perPage));
 

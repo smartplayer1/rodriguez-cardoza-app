@@ -582,7 +582,9 @@ export default function ClientesClient({ initialClientes, branches }: Props) {
                                 <td className="px-4 py-3">{item.incentiveRuleName}</td>
                                 <td className="px-4 py-3">{item.sourceInvoiceDocument}</td>
                                 <td className="px-4 py-3">{item.rewardType}</td>
-                                <td className="px-4 py-3">{item.status}</td>
+                                <td className="px-4 py-3">
+                                  {({ Pending: 'Pendiente', Credited: 'Acreditado', Delivered: 'Entregado' } as Record<string, string>)[item.status] ?? item.status}
+                                </td>
                                 <td className="px-4 py-3">{item.articleCode || '-'}</td>
                                 <td className="px-4 py-3 text-right">{item.quantity}</td>
                                 {can(PERMISSIONS.LEDGER_EDIT) && (
@@ -590,11 +592,13 @@ export default function ClientesClient({ initialClientes, branches }: Props) {
                                     <div className="flex justify-end gap-2">
                                       <button
                                         onClick={() => setEditingReward(item)}
-                                        disabled={!isRewardLedgerClosed}
+                                        disabled={!isRewardLedgerClosed || item.status === 'Delivered'}
                                         title={
-                                          isRewardLedgerClosed
-                                            ? 'Editar premio'
-                                            : 'Cierra el ledger del cliente para editar'
+                                          item.status === 'Delivered'
+                                            ? 'Premio entregado: revierta la entrega en Premios > Entregas para editarlo'
+                                            : isRewardLedgerClosed
+                                              ? 'Editar premio'
+                                              : 'Cierra el ledger del cliente para editar'
                                         }
                                         className="p-2 rounded-lg hover:bg-blue-100 text-blue-600 disabled:opacity-30 disabled:hover:bg-transparent disabled:cursor-not-allowed"
                                       >
@@ -602,11 +606,13 @@ export default function ClientesClient({ initialClientes, branches }: Props) {
                                       </button>
                                       <button
                                         onClick={() => handleDeleteEarnedReward(item)}
-                                        disabled={!isRewardLedgerClosed}
+                                        disabled={!isRewardLedgerClosed || item.status === 'Delivered'}
                                         title={
-                                          isRewardLedgerClosed
-                                            ? 'Eliminar premio'
-                                            : 'Cierra el ledger del cliente para eliminar'
+                                          item.status === 'Delivered'
+                                            ? 'Premio entregado: revierta la entrega en Premios > Entregas para eliminarlo'
+                                            : isRewardLedgerClosed
+                                              ? 'Eliminar premio'
+                                              : 'Cierra el ledger del cliente para eliminar'
                                         }
                                         className="p-2 rounded-lg hover:bg-red-100 text-red-600 disabled:opacity-30 disabled:hover:bg-transparent disabled:cursor-not-allowed"
                                       >

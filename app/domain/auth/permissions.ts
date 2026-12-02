@@ -93,6 +93,7 @@ export const PERMISSIONS = {
   LEDGER_RECALCULATE: 'Reward.Ledger.Recalculate',
   LEDGER_CLOSE: 'Reward.Ledger.Close',
   LEDGER_EDIT: 'Reward.Ledger.Edit',
+  LEDGER_DELIVER: 'Reward.Ledger.Deliver',
 
   MONTHLY_COUPON_ACCRUAL_VIEW: 'Reward.MonthlyCouponAccrual.View',
   MONTHLY_COUPON_ACCRUAL_EDIT: 'Reward.MonthlyCouponAccrual.Edit',

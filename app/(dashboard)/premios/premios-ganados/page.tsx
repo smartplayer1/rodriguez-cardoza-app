@@ -22,9 +22,10 @@ type IncentiveRuleOption = {
   name: string;
 };
 
-const STATUS_LABEL: Record<EarnedRewardStatus, string> = {
+const STATUS_LABEL: Record<string, string> = {
   Pending: 'Pendiente',
   Credited: 'Acreditado',
+  Delivered: 'Entregado',
 };
 
 const toMonthStart = (monthValue: string) => {
@@ -415,12 +416,12 @@ export default function PremiosGanadosPage() {
                           <td className="px-4 py-3">
                             <span
                               className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs ${
-                                reward.status === 'Credited'
+                                reward.status === 'Credited' || reward.status === 'Delivered'
                                   ? 'bg-green-100 text-green-700'
                                   : 'bg-amber-100 text-amber-700'
                               }`}
                             >
-                              {STATUS_LABEL[reward.status as EarnedRewardStatus] || reward.status}
+                              {STATUS_LABEL[reward.status] || reward.status}
                             </span>
                           </td>
                           <td className="px-4 py-3 text-muted-foreground">
@@ -430,7 +431,11 @@ export default function PremiosGanadosPage() {
                             {reward.quantity}
                           </td>
                           <td className="px-4 py-3 text-right">
-                            {canEdit && (
+                            {/* Un premio entregado sólo cambia revirtiendo la entrega (pantalla Entregas). */}
+                            {canEdit && reward.status === 'Delivered' && (
+                              <span className="text-xs text-muted-foreground">Entregado</span>
+                            )}
+                            {canEdit && reward.status !== 'Delivered' && (
                               <div className="flex justify-end gap-2">
                                 <button
                                   onClick={() => setEditingReward(reward)}

@@ -43,6 +43,7 @@ import {
   ShieldAlert,
   CheckCheck,
   History,
+  PackageCheck,
 } from 'lucide-react';
 import { PERMISSIONS } from '@/app/domain/auth/permissions';
 
@@ -79,7 +80,7 @@ const menuItems: MenuItemType[] = [
 
   ] },
   { id: 'premios', label: 'Premios', icon: Award, href: '/premios', permission: [PERMISSIONS.INCENTIVE_RULE_VIEW, PERMISSIONS.LEDGER_VIEW], options:[
-  //  { id: 'seguimiento', label: 'Seguimiento', href: '/premios/seguimiento', icon: Award , permission: PERMISSIONS.LEDGER_VIEW },
+    { id: 'entregas', label: 'Entregas de Premios', href: '/premios/entregas', icon: PackageCheck, permission: PERMISSIONS.LEDGER_VIEW },
     { id: 'incentivos-retencion', label: 'Incentivos Retención', href: '/premios/incentivos-retencion', icon: Repeat, permission: PERMISSIONS.INCENTIVE_RULE_VIEW},
     { id: 'incentivos-retencion-nuevos-ingresos', label: 'Incentivos Retención Nuevos Ingresos', href: '/premios/incentivos-retencion-nuevos-ingresos', icon: UserPlus, permission: PERMISSIONS.INCENTIVE_RULE_VIEW},
     { id: 'auditoria-cupones', label: 'Auditoría de Cupones', href: '/premios/auditoria-cupones', icon: ShieldAlert, permission: PERMISSIONS.LEDGER_VIEW},

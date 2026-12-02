@@ -1,5 +1,10 @@
 import { ClientEarnedReward, UpdateEarnedRewardPayload } from '@/app/type/client';
-import { EarnedRewardListFilters, EarnedRewardListResponse } from '@/app/type/reward';
+import {
+  DeliverEarnedRewardPayload,
+  EarnedRewardDeliveryResult,
+  EarnedRewardListFilters,
+  EarnedRewardListResponse,
+} from '@/app/type/reward';
 import { createJsonHeaders, resolveServiceUrl, ServiceRequestContext } from '@/app/services/http';
 
 const extractErrorMessage = async (response: Response, fallback: string) => {
@@ -22,6 +27,7 @@ const buildEarnedRewardsQueryString = (filters?: EarnedRewardListFilters) => {
   if (filters.rewardType?.trim()) params.set('rewardType', filters.rewardType.trim());
   if (filters.dateFrom) params.set('dateFrom', filters.dateFrom);
   if (filters.dateTo) params.set('dateTo', filters.dateTo);
+  if (filters.deliveryState) params.set('deliveryState', filters.deliveryState);
   if (typeof filters.page === 'number' && filters.page > 0) params.set('page', String(filters.page));
   if (typeof filters.perPage === 'number' && filters.perPage > 0) params.set('perPage', String(filters.perPage));
 
@@ -80,4 +86,39 @@ export const deleteEarnedReward = async (
   if (!response.ok) {
     throw new Error(await extractErrorMessage(response, 'No se pudo eliminar el premio ganado'));
   }
+};
+
+// Registra la entrega física de un premio (sin deliveredAt el backend usa la fecha actual).
+export const deliverEarnedReward = async (
+  id: number,
+  payload: DeliverEarnedRewardPayload,
+  context?: ServiceRequestContext,
+): Promise<EarnedRewardDeliveryResult> => {
+  const response = await fetch(resolveServiceUrl(`/api/reward/earned-reward/${id}/deliver`, context), {
+    method: 'POST',
+    headers: createJsonHeaders(context?.cookieHeader),
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    throw new Error(await extractErrorMessage(response, 'No se pudo registrar la entrega del premio'));
+  }
+
+  return response.json();
+};
+
+export const revertEarnedRewardDelivery = async (
+  id: number,
+  context?: ServiceRequestContext,
+): Promise<EarnedRewardDeliveryResult> => {
+  const response = await fetch(resolveServiceUrl(`/api/reward/earned-reward/${id}/revert-delivery`, context), {
+    method: 'POST',
+    headers: createJsonHeaders(context?.cookieHeader),
+  });
+
+  if (!response.ok) {
+    throw new Error(await extractErrorMessage(response, 'No se pudo revertir la entrega del premio'));
+  }
+
+  return response.json();
 };
